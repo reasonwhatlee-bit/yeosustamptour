@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#02040c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>동백 시네마틱 나이트 — 여수 밤바다 시네마 카드</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Bebas+Neue&display=swap');
+
+:root{
+  --navy-0:#040b1c;
+  --navy-1:#0a1730;
+  --navy-2:#0f2547;
+  --teal:#3ee0d0;
+  --teal-2:#2bb6c9;
+  --cyan:#46c8ff;
+  --gold:#f4c95d;
+  --ink:#e8f4ff;
+  --muted:#9fb6d4;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Noto Sans KR',sans-serif;
+  background:var(--navy-0);
+  color:var(--ink);
+  overflow-x:hidden;min-height:100vh;min-height:100dvh;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+button,.opt,.upload,.world-dot,.r-stop{touch-action:manipulation;}
+
+/* ===== 무대(모바일 프레임) ===== */
+#stage{
+  position:relative;
+  max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;
+  background:#02040c;
+  overflow:hidden;
+}
+
+/* ===== 여수 밤바다 일러스트 레이어(고정) ===== */
+#scenery{
+  position:fixed;top:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:430px;height:100vh;height:100dvh;z-index:0;pointer-events:none;
+  overflow:hidden;
+}
+#scenery svg{width:100%;height:100%;display:block;}
+/* 씬 진행에 따른 하늘색 전환 */
+#sky stop{transition:stop-color 1.7s ease;}
+#svgstars{transition:opacity 1.7s ease;}
+#bridgelights,#citywin{transition:filter 1.7s ease;}
+
+/* 화면 하단 깊은 바다 비네팅 */
+#scenery::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg, transparent 52%, rgba(2,4,12,0.5) 100%);
+}
+
+/* SVG 요소 애니메이션 */
+.halo{transform-box:fill-box;transform-origin:center;animation:haloPulse 6s ease-in-out infinite;}
+@keyframes haloPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.07)}}
+.shimmer-band{transform-box:fill-box;transform-origin:center;animation:shimmerWave 5s ease-in-out infinite;}
+@keyframes shimmerWave{0%,100%{opacity:.14;transform:scaleX(.85)}50%{opacity:.5;transform:scaleX(1.12)}}
+.twk{animation:twk 3.5s ease-in-out infinite;}
+@keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
+.winflick{animation:winflick 4s ease-in-out infinite;}
+@keyframes winflick{0%,100%{opacity:.95}50%{opacity:.45}}
+
+/* 떠다니는 보케 광원 */
+#bokeh{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.boke{position:absolute;border-radius:50%;filter:blur(1px);
+  background:radial-gradient(circle, rgba(255,224,150,.9), rgba(255,200,120,.15) 60%, transparent 70%);
+  animation:bokeFloat linear infinite;opacity:0;}
+@keyframes bokeFloat{
+  0%{transform:translateY(20px) scale(.6);opacity:0}
+  15%{opacity:.85}
+  85%{opacity:.5}
+  100%{transform:translateY(-200px) scale(1.4);opacity:0}
+}
+
+/* ===== 상단바 ===== */
+#topbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 18px 6px;font-size:12px;color:var(--muted);}
+#topbar .clap{display:flex;align-items:center;gap:6px;font-weight:700;letter-spacing:1px;color:var(--teal);}
+#xp{background:rgba(244,201,93,.12);color:var(--gold);border-radius:20px;padding:4px 12px;font-weight:700;font-size:12px;}
+
+/* 진행 점선 라우트(상단 미니) */
+#mini-progress{position:relative;z-index:5;display:flex;justify-content:center;gap:8px;padding:8px 0 4px;}
+#mini-progress .dot{width:8px;height:8px;border-radius:50%;background:rgba(159,182,212,.25);transition:.4s;}
+#mini-progress .dot.on{background:var(--teal);box-shadow:0 0 10px var(--teal);}
+
+/* ===== 씬 영역 ===== */
+.scene{position:relative;z-index:5;display:none;flex-direction:column;padding:10px 22px 160px;min-height:100vh;min-height:100dvh;}
+.scene.active{display:flex;animation:sceneIn .6s ease;}
+@keyframes sceneIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+/* 상단 텍스트 가독성 스크림 */
+.scene::before{content:'';position:absolute;left:0;right:0;top:0;height:60%;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg, rgba(2,5,14,.74) 0%, rgba(2,5,14,.5) 38%, rgba(2,5,14,.12) 75%, transparent 100%);}
+.scene-step,.scene-title,.scene-sub,.scene-narr,.mission{position:relative;z-index:2;}
+
+.scene-step{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 14px;color:var(--muted);font-size:12px;letter-spacing:3px;}
+.scene-step .clap-ico{font-size:16px;}
+.scene-title{font-size:30px;font-weight:900;text-align:center;letter-spacing:-.5px;line-height:1.2;color:#6cf0e1;
+  text-shadow:0 2px 20px rgba(0,0,0,.85),0 0 18px rgba(62,224,208,.45);}
+.scene-sub{text-align:center;font-size:14px;font-weight:700;margin-top:8px;
+  background:linear-gradient(90deg,var(--teal),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 6px rgba(0,0,0,.7));}
+.scene-narr{margin:22px 4px 10px;font-size:14px;line-height:2;color:#5fe9da;text-align:center;font-weight:400;
+  text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 14px rgba(62,224,208,.35);}
+.scene-narr b{color:#fff;font-weight:700;}
+
+/* ===== 미션 카드 ===== */
+.mission{
+  margin-top:auto;position:relative;
+  background:linear-gradient(160deg, rgba(16,38,68,.82), rgba(7,18,40,.86));
+  border:1px solid rgba(120,200,255,.28);border-radius:20px;padding:21px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 12px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.mission::before{
+  content:'';position:absolute;inset:0;border-radius:20px;padding:1px;pointer-events:none;
+  background:linear-gradient(160deg, rgba(244,201,93,.5), rgba(62,224,208,.25) 40%, transparent 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+.mission-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--teal);margin-bottom:14px;}
+.mission-head .ck{width:22px;height:22px;border-radius:7px;background:rgba(62,224,208,.18);display:flex;align-items:center;justify-content:center;font-size:13px;}
+
+.field{width:100%;background:rgba(4,12,28,.6);border:1px solid rgba(120,180,230,.25);border-radius:12px;
+  color:#fff;font-size:15px;font-family:inherit;padding:14px 16px;outline:none;transition:.3s;}
+.field:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(62,224,208,.15);}
+.field::placeholder{color:#62809f;}
+textarea.field{resize:none;line-height:1.6;min-height:88px;}
+.counter{text-align:right;font-size:11px;color:var(--muted);margin-top:6px;}
+.hint{margin-top:10px;font-size:11px;color:#7c93b3;display:flex;align-items:center;gap:5px;}
+
+/* 선택지 */
+.opts{display:flex;flex-direction:column;gap:10px;}
+.opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:12px;cursor:pointer;
+  background:rgba(4,12,28,.5);border:1px solid rgba(120,180,230,.18);font-size:15px;transition:.25s;}
+.opt .ic{font-size:18px;}
+.opt .mk{margin-left:auto;opacity:0;color:var(--teal);font-weight:900;transition:.2s;}
+.opt:hover{border-color:rgba(62,224,208,.5);transform:translateX(3px);}
+.opt.sel{background:rgba(62,224,208,.12);border-color:var(--teal);box-shadow:0 0 14px rgba(62,224,208,.2);}
+.opt.sel .mk{opacity:1;}
+
+/* 사진 업로드 */
+.upload{position:relative;border:1.5px dashed rgba(120,180,230,.4);border-radius:14px;
+  min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;color:var(--muted);font-size:13px;transition:.3s;overflow:hidden;}
+.upload:hover{border-color:var(--teal);background:rgba(62,224,208,.05);}
+.upload .up-ico{width:46px;height:46px;border-radius:12px;background:rgba(70,200,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px;}
+.upload img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.upload input{display:none;}
+
+/* ===== CTA 버튼 ===== */
+.cta{position:absolute;left:22px;right:22px;bottom:max(24px, calc(env(safe-area-inset-bottom) + 12px));z-index:6;
+  padding:17px;border:none;border-radius:16px;cursor:pointer;
+  font-family:inherit;font-size:16px;font-weight:700;color:#04111f;
+  background:linear-gradient(135deg,var(--teal),var(--cyan));
+  box-shadow:0 10px 30px rgba(62,224,208,.35);transition:.25s;
+  display:flex;align-items:center;justify-content:center;gap:8px;}
+.cta:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 36px rgba(62,224,208,.5);}
+.cta:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.4);}
+
+/* ===== 인트로 ===== */
+#intro{position:relative;z-index:5;display:flex;flex-direction:column;padding:70px 26px 160px;min-height:100vh;min-height:100dvh;}
+#intro::before{content:'';position:absolute;left:0;right:0;top:0;height:70%;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg, rgba(2,5,14,.7) 0%, rgba(2,5,14,.42) 45%, transparent 100%);}
+#intro .badge,#intro h1,#intro .lead,#intro .route{position:relative;z-index:2;}
+#intro .badge{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--teal);font-weight:700;letter-spacing:2px;font-size:13px;margin-bottom:18px;filter:drop-shadow(0 1px 6px rgba(0,0,0,.7));}
+#intro h1{text-align:center;font-size:34px;font-weight:900;line-height:1.25;margin-bottom:18px;color:#6cf0e1;text-shadow:0 2px 20px rgba(0,0,0,.85),0 0 18px rgba(62,224,208,.45);}
+#intro h1 .em{color:#ffd98a;-webkit-text-fill-color:#ffd98a;
+  text-shadow:0 0 20px rgba(255,196,100,.6),0 0 8px rgba(255,170,70,.5),0 2px 14px rgba(0,0,0,.7);}
+#intro .lead{text-align:center;font-size:15px;line-height:1.9;color:#5fe9da;font-weight:400;text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 14px rgba(62,224,208,.35);}
+#intro .lead b{color:#fff;font-weight:700;}
+
+/* 인트로 루트 미리보기 */
+.route{margin-top:auto;background:rgba(12,30,58,.6);border:1px solid rgba(70,200,255,.2);border-radius:20px;padding:18px 16px;}
+.route .r-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:16px;}
+.route .r-top .r-name{display:flex;align-items:center;gap:6px;color:#cfe2f7;font-weight:500;}
+.route-line{display:flex;align-items:flex-start;justify-content:space-between;position:relative;}
+.route-line::before{content:'';position:absolute;top:18px;left:8%;right:8%;height:1px;background:repeating-linear-gradient(90deg,rgba(120,180,230,.4) 0 6px,transparent 6px 12px);}
+.r-stop{display:flex;flex-direction:column;align-items:center;gap:8px;width:19%;position:relative;z-index:2;}
+.r-stop .r-circle{width:36px;height:36px;border-radius:50%;background:var(--navy-1);border:1px solid rgba(120,180,230,.35);display:flex;align-items:center;justify-content:center;font-size:16px;transition:.4s;}
+.r-stop.done .r-circle{background:rgba(62,224,208,.18);border-color:var(--teal);box-shadow:0 0 12px rgba(62,224,208,.4);}
+.r-stop .r-lbl{font-size:9px;color:var(--muted);text-align:center;line-height:1.3;}
+
+/* ===== 엔딩 카드 ===== */
+#ending{position:relative;z-index:5;display:none;flex-direction:column;padding:50px 22px calc(60px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;}
+#ending.active{display:flex;animation:sceneIn .7s ease;}
+#ending .e-badge{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--teal);font-weight:700;letter-spacing:2px;font-size:12px;margin-bottom:10px;}
+#ending h2{text-align:center;font-size:26px;font-weight:900;line-height:1.3;}
+#ending h2 .em{background:linear-gradient(90deg,var(--teal),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+#ending .e-lead{text-align:center;font-size:13px;color:var(--muted);margin:12px 0 22px;line-height:1.8;}
+
+.cinecard{position:relative;background:linear-gradient(160deg,rgba(17,40,74,.96),rgba(6,16,38,.97));
+  border:1px solid rgba(120,200,255,.3);border-radius:22px;padding:22px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);}
+.cinecard::before{
+  content:'';position:absolute;inset:0;border-radius:22px;padding:1px;pointer-events:none;
+  background:linear-gradient(160deg, rgba(244,201,93,.7), rgba(62,224,208,.3) 45%, transparent 75%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;}
+.cc-photo{width:100%;height:160px;border-radius:14px;object-fit:cover;margin-bottom:18px;background:rgba(4,12,28,.6);}
+.cc-row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(120,180,230,.12);}
+.cc-row:last-child{border-bottom:none;}
+.cc-ic{width:34px;height:34px;border-radius:10px;flex-shrink:0;background:rgba(70,200,255,.12);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.cc-k{font-size:11px;color:var(--teal);font-weight:700;margin-bottom:3px;letter-spacing:1px;}
+.cc-v{font-size:15px;color:#fff;font-weight:500;line-height:1.5;word-break:keep-all;}
+
+.coupon{margin-top:18px;background:linear-gradient(135deg,rgba(62,224,208,.18),rgba(70,200,255,.14));
+  border:1px solid rgba(62,224,208,.4);border-radius:16px;padding:18px;display:flex;align-items:center;gap:16px;position:relative;overflow:hidden;}
+.coupon::after{content:'';position:absolute;top:-30%;right:-10%;width:120px;height:160%;background:rgba(255,255,255,.06);transform:rotate(20deg);}
+.coupon .c-ic{width:46px;height:46px;border-radius:50%;background:rgba(62,224,208,.2);display:flex;align-items:center;justify-content:center;font-size:22px;}
+.coupon .c-amt{font-size:24px;font-weight:900;color:#fff;}
+.coupon .c-amt small{font-size:13px;font-weight:500;color:var(--teal);}
+.coupon .c-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+.replay{margin-top:18px;width:100%;padding:14px;border:1px solid rgba(120,180,230,.3);border-radius:14px;
+  background:transparent;color:var(--muted);font-family:inherit;font-size:14px;cursor:pointer;transition:.25s;}
+.replay:hover{border-color:var(--teal);color:var(--teal);}
+
+/* 파티클 */
+.particle{position:fixed;pointer-events:none;z-index:9999;font-size:22px;animation:pfly 1.5s ease-out forwards;}
+@keyframes pfly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-120px) scale(.3)}}
+
+::-webkit-scrollbar{width:0;}
+
+/* 터치 기기: 탭 후 hover 상태가 남는 것 방지 */
+@media (hover:none){
+  .opt:hover,.upload:hover,.replay:hover,.r-stop:hover{transform:none;}
+  .cta:hover:not(:disabled){transform:none;box-shadow:0 10px 30px rgba(62,224,208,.35);}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ===== 여수 밤바다 일러스트 ===== -->
+  <div id="scenery">
+    <svg id="sky" viewBox="0 0 430 932" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="sk0" offset="0"    stop-color="#01030b"/>
+          <stop id="sk1" offset="0.30" stop-color="#06122c"/>
+          <stop id="sk2" offset="0.46" stop-color="#0c2a4c"/>
+          <stop id="sk3" offset="0.495" stop-color="#1b5570"/>
+          <stop id="sk4" offset="0.50" stop-color="#15435d"/>
+        </linearGradient>
+        <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="se0" offset="0"   stop-color="#123c54"/>
+          <stop offset="0.18" stop-color="#0a2438"/>
+          <stop offset="0.55" stop-color="#061626"/>
+          <stop offset="1"   stop-color="#02060f"/>
+        </linearGradient>
+        <radialGradient id="moonGrad" cx="0.5" cy="0.5" r="0.5">
+          <stop id="m0" offset="0"   stop-color="#fffdf2"/>
+          <stop id="m1" offset="0.55" stop-color="#eaf4ff"/>
+          <stop id="m2" offset="1"   stop-color="#cfe6ff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="haloGrad" cx="0.5" cy="0.5" r="0.5">
+          <stop id="h0" offset="0"   stop-color="#bfe6ff" stop-opacity="0.55"/>
+          <stop id="h1" offset="0.5" stop-color="#7fc4ff" stop-opacity="0.18"/>
+          <stop id="h2" offset="1"   stop-color="#7fc4ff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff3cf" stop-opacity="0.5"/>
+          <stop offset="1" stop-color="#fff3cf" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="moonPath" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#eaf4ff" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#eaf4ff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+
+      <!-- 하늘 -->
+      <rect x="0" y="0" width="430" height="466" fill="url(#skyGrad)"/>
+
+      <!-- 달 + 후광 -->
+      <circle class="halo" cx="338" cy="120" r="78" fill="url(#haloGrad)"/>
+      <circle cx="338" cy="120" r="34" fill="url(#moonGrad)"/>
+      <circle cx="350" cy="112" r="34" fill="#02040c" opacity="0.28"/>
+
+      <!-- 옅은 구름 -->
+      <ellipse cx="300" cy="150" rx="90" ry="12" fill="#0a1f3a" opacity="0.5" filter="url(#soft)"/>
+      <ellipse cx="120" cy="95"  rx="70" ry="9"  fill="#0a1f3a" opacity="0.4" filter="url(#soft)"/>
+
+      <!-- 별 (JS) -->
+      <g id="svgstars"></g>
+
+      <!-- 먼 섬/산 실루엣 -->
+      <path d="M0,455 L0,420 Q55,392 110,410 Q150,424 195,406 Q250,386 300,408 L300,455 Z" fill="#08182c"/>
+      <path d="M300,455 L300,418 Q345,398 380,412 Q410,424 430,414 L430,455 Z" fill="#0a1d33"/>
+
+      <!-- 도시 스카이라인 + 창문 불빛 (JS) -->
+      <g id="city"></g>
+      <g id="citywin"></g>
+
+      <!-- 돌산대교 (사장교) -->
+      <g id="bridge" opacity="0.95">
+        <!-- 상판 -->
+        <rect x="120" y="430" width="310" height="3.5" fill="#0c2236"/>
+        <!-- 주탑 -->
+        <path d="M300,432 L296,300 L300,300 L304,432 Z" fill="#102b42"/>
+        <path d="M396,432 L392,318 L396,318 L400,432 Z" fill="#102b42"/>
+        <!-- 케이블 -->
+        <g stroke="#2b5e78" stroke-width="0.7" opacity="0.85">
+          <line x1="299" y1="301" x2="150" y2="431"/>
+          <line x1="299" y1="301" x2="190" y2="431"/>
+          <line x1="299" y1="301" x2="230" y2="431"/>
+          <line x1="300" y1="301" x2="270" y2="431"/>
+          <line x1="301" y1="301" x2="340" y2="431"/>
+          <line x1="301" y1="301" x2="368" y2="431"/>
+          <line x1="394" y1="319" x2="350" y2="431"/>
+          <line x1="394" y1="319" x2="375" y2="431"/>
+          <line x1="396" y1="319" x2="418" y2="431"/>
+        </g>
+        <!-- 케이블 위 불빛 (JS) -->
+        <g id="bridgelights"></g>
+        <!-- 다리 불빛이 바다에 비친 반사 -->
+        <g opacity="0.4">
+          <rect x="148" y="436" width="2" height="40" fill="url(#moonPath)"/>
+          <rect x="230" y="436" width="2" height="34" fill="url(#moonPath)"/>
+          <rect x="300" y="436" width="2" height="46" fill="url(#moonPath)"/>
+          <rect x="368" y="436" width="2" height="30" fill="url(#moonPath)"/>
+        </g>
+      </g>
+
+      <!-- 바다 -->
+      <rect x="0" y="455" width="430" height="477" fill="url(#seaGrad)"/>
+
+      <!-- 달빛이 부서지는 반사 기둥 -->
+      <g id="moonref"></g>
+      <!-- 잔물결 반짝임 (JS) -->
+      <g id="shimmer"></g>
+
+      <!-- 등대 (전경, 왼쪽 바위) -->
+      <g id="lighthouse">
+        <!-- 회전 불빛 -->
+        <polygon points="60,470 290,360 290,500" fill="url(#beamGrad)" opacity="0.45">
+          <animateTransform attributeName="transform" type="rotate"
+            values="-26 60 472; 16 60 472; -26 60 472" dur="11s" repeatCount="indefinite"/>
+        </polygon>
+        <polygon points="60,474 280,540 200,610" fill="url(#beamGrad)" opacity="0.22">
+          <animateTransform attributeName="transform" type="rotate"
+            values="14 60 474; -22 60 474; 14 60 474" dur="11s" repeatCount="indefinite"/>
+        </polygon>
+        <!-- 바위 -->
+        <path d="M0,560 Q30,520 70,530 Q100,538 110,575 L110,600 L0,600 Z" fill="#040c18"/>
+        <!-- 탑 -->
+        <path d="M48,540 L72,540 L68,478 L52,478 Z" fill="#e9f2fb"/>
+        <rect x="50" y="500" width="20" height="7" fill="#e0414f"/>
+        <rect x="51" y="520" width="18" height="6" fill="#e0414f"/>
+        <!-- 등실 -->
+        <rect x="53" y="466" width="14" height="14" rx="2" fill="#15314a"/>
+        <circle cx="60" cy="473" r="5" fill="#fff3cf"/>
+        <circle cx="60" cy="473" r="11" fill="#fff3cf" opacity="0.35" filter="url(#soft)"/>
+        <path d="M52,466 L68,466 L60,456 Z" fill="#cdd9e6"/>
+      </g>
+    </svg>
+    <div id="bokeh"></div>
+  </div>
+
+  <!-- 상단바 -->
+  <div id="topbar">
+    <div class="clap">🎬 동백 시네마틱 나이트</div>
+    <div id="xp">0 XP</div>
+  </div>
+  <div id="mini-progress">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+
+  <!-- ===== 인트로 ===== -->
+  <div id="intro">
+    <div class="badge">🎬 YEOSU NIGHT CINEMA</div>
+    <h1>여수의 밤은 한 편의<br><span class="em">영화처럼</span> 시작됩니다</h1>
+    <p class="lead">
+      등대의 불빛, 밤바다 위의 다리, 그리고 거리의 소리.<br>
+      지금부터 당신은 <b>여수의 밤을 찍는 감독</b>입니다.<br><br>
+      5개의 장소를 돌며 미션을 완성하면,<br>
+      마지막 장소에 도착했을 때 <b>당신만의 시네마 카드</b>가 완성됩니다.
+    </p>
+
+    <div class="route">
+      <div class="r-top">
+        <div class="r-name">📍 여수 밤바다 시네마 루트</div>
+        <div id="route-count">0 / 5</div>
+      </div>
+      <div class="route-line">
+        <div class="r-stop" data-stop="1"><div class="r-circle">🗼</div><div class="r-lbl">하멜등대</div></div>
+        <div class="r-stop" data-stop="2"><div class="r-circle">🏛️</div><div class="r-lbl">하멜전시관</div></div>
+        <div class="r-stop" data-stop="3"><div class="r-circle">🌊</div><div class="r-lbl">종포해양공원</div></div>
+        <div class="r-stop" data-stop="4"><div class="r-circle">🏮</div><div class="r-lbl">낭만포차</div></div>
+        <div class="r-stop" data-stop="5"><div class="r-circle">⚓</div><div class="r-lbl">이순신광장</div></div>
+      </div>
+    </div>
+    <button class="cta" onclick="start()">시작하기 &nbsp;›</button>
+  </div>
+
+  <!-- ===== Scene 1 : 하멜등대 ===== -->
+  <div class="scene" id="s1">
+    <div class="scene-step"><span class="clap-ico">🎬</span> SCENE 1 / 5</div>
+    <div class="scene-title">하멜등대</div>
+    <div class="scene-sub">영화가 시작되는 등대</div>
+    <div class="scene-narr">
+      여수의 밤은 등대에서 시작됩니다.<br>
+      바다를 향해 켜진 불빛은 오늘 밤 당신의 영화가<br>
+      시작되는 <b>첫 장면</b>입니다.<br>
+      지금부터 여수의 밤길을 따라 걸으며<br>
+      당신의 시네마 카드를 완성해 주세요.
+    </div>
+    <div class="mission">
+      <div class="mission-head"><span class="ck">📝</span> 미션</div>
+      <div style="font-size:14px;color:#cfe2f7;margin-bottom:12px;line-height:1.6;">오늘 밤 여수를 담을 <b style="color:#fff;">당신의 영화 제목</b>을 입력해 주세요.</div>
+      <input class="field" id="in-title" maxlength="30" placeholder="예: 여수, 밤이 시작되는 순간"
+             oninput="onTitle()">
+      <div class="counter"><span id="title-cnt">0</span> / 30</div>
+      <div class="hint">💡 짧고 시적인 제목일수록 멋진 카드가 됩니다.</div>
+    </div>
+    <button class="cta" id="next1" disabled onclick="go(2)">다음 장면으로 &nbsp;›</button>
+  </div>
+
+  <!-- ===== Scene 2 : 하멜전시관 외부 ===== -->
+  <div class="scene" id="s2">
+    <div class="scene-step"><span class="clap-ico">🎬</span> SCENE 2 / 5</div>
+    <div class="scene-title">하멜전시관 외부</div>
+    <div class="scene-sub">바다를 건너온 이야기</div>
+    <div class="scene-narr">
+      두 번째 장면은 바다를 건너온<br>
+      이야기에서 시작됩니다.<br>
+      낯선 땅에 도착한 사람의 이야기가 오가던<br>
+      이곳에서, 여수라는 도시의 <b>분위기</b>를 정해 보세요.
+    </div>
+    <div class="mission">
+      <div class="mission-head"><span class="ck">🎞️</span> 미션</div>
+      <div style="font-size:14px;color:#cfe2f7;margin-bottom:14px;line-height:1.6;">오늘 밤 여수를 가장 잘 표현하는 <b style="color:#fff;">분위기</b>를 선택해 주세요.</div>
+      <div class="opts" id="mood-opts">
+        <div class="opt" onclick="pickMood(this,'바다')"><span class="ic">🌊</span> 바다 <span class="mk">✓</span></div>
+        <div class="opt" onclick="pickMood(this,'불빛')"><span class="ic">✨</span> 불빛 <span class="mk">✓</span></div>
+        <div class="opt" onclick="pickMood(this,'기록')"><span class="ic">📖</span> 기록 <span class="mk">✓</span></div>
+        <div class="opt" onclick="pickMood(this,'낯선 여행')"><span class="ic">🧭</span> 낯선 여행 <span class="mk">✓</span></div>
+        <div class="opt" onclick="pickMood(this,'오래 남는 밤')"><span class="ic">🌙</span> 오래 남는 밤 <span class="mk">✓</span></div>
+      </div>
+      <div class="hint">💡 선택한 분위기가 카드의 색을 정합니다.</div>
+    </div>
+    <button class="cta" id="next2" disabled onclick="go(3)">다음 장면으로 &nbsp;›</button>
+  </div>
+
+  <!-- ===== Scene 3 : 종포해양공원 ===== -->
+  <div class="scene" id="s3">
+    <div class="scene-step"><span class="clap-ico">🎬</span> SCENE 3 / 5</div>
+    <div class="scene-title">종포해양공원</div>
+    <div class="scene-sub">여수 밤바다의 메인 장면</div>
+    <div class="scene-narr">
+      세 번째 장면은 여수 밤바다입니다.<br>
+      낮에는 익숙했던 풍경도 밤이 되면<br>
+      <b>다른 장면</b>이 됩니다.<br>
+      이곳에서 당신의 영화에서 남길<br>
+      <b>메인 장면</b>을 기록해 주세요.
+    </div>
+    <div class="mission">
+      <div class="mission-head"><span class="ck">📷</span> 미션</div>
+      <div style="font-size:14px;color:#cfe2f7;margin-bottom:14px;line-height:1.6;">여수 밤바다의 가장 인상적인 장면을 <b style="color:#fff;">사진</b>으로 남겨주세요.</div>
+      <label class="upload" id="up-label">
+        <div class="up-ico">📷</div>
+        <div id="up-text">사진 업로드</div>
+        <input type="file" accept="image/*" id="in-photo" onchange="onPhoto(event)">
+      </label>
+      <div class="hint">💡 당신이 오늘 밤 그 영화의 가장 빛난 장면입니다.</div>
+    </div>
+    <button class="cta" id="next3" disabled onclick="go(4)">다음 장면으로 &nbsp;›</button>
+  </div>
+
+  <!-- ===== Scene 4 : 낭만포차거리 ===== -->
+  <div class="scene" id="s4">
+    <div class="scene-step"><span class="clap-ico">🎬</span> SCENE 4 / 5</div>
+    <div class="scene-title">낭만포차거리</div>
+    <div class="scene-sub">불빛 사이의 한 줄</div>
+    <div class="scene-narr">
+      네 번째 장면은 사람과 불빛 사이에서<br>
+      완성됩니다.<br>
+      영화에는 오래 기억되는 한 줄, 사람들의 <b>대사</b>가<br>
+      있습니다. 따뜻한 불빛이 머무는 이곳에서<br>
+      이 장면에 어울리는 당신만의 <b>한 줄</b>을 남겨보세요.
+    </div>
+    <div class="mission">
+      <div class="mission-head"><span class="ck">💬</span> 미션</div>
+      <div style="font-size:14px;color:#cfe2f7;margin-bottom:12px;line-height:1.6;">오늘 밤 여수에서 떠오른 <b style="color:#fff;">한 줄</b>을 입력해 주세요.</div>
+      <textarea class="field" id="in-line" maxlength="100" placeholder="예: 바람이 머문 자리에 여수의 불빛이 남았다."
+                oninput="onLine()"></textarea>
+      <div class="counter"><span id="line-cnt">0</span> / 100</div>
+      <div class="hint">💡 지금 느낀 감정이나 여수의 밤을 한 문장으로.</div>
+    </div>
+    <button class="cta" id="next4" disabled onclick="go(5)">다음 장면으로 &nbsp;›</button>
+  </div>
+
+  <!-- ===== Scene 5 : 이순신광장 ===== -->
+  <div class="scene" id="s5">
+    <div class="scene-step"><span class="clap-ico">🎬</span> SCENE 5 / 5</div>
+    <div class="scene-title">이순신광장</div>
+    <div class="scene-sub">엔딩이 완성되는 광장</div>
+    <div class="scene-narr">
+      마지막 장면은 이순신광장에서<br>
+      완성됩니다.<br>
+      등대에서 시작된 밤은, 하멜전시관과<br>
+      여수의 밤바다, 낭만포차거리를 지나<br>
+      이곳에 하나의 영화로 도착했습니다.<br>
+      이제 당신의 <b>여수 시네마 카드</b>가 마지막을 기다립니다.
+    </div>
+    <div class="mission">
+      <div class="mission-head"><span class="ck">🎬</span> 완주 안내</div>
+      <div style="font-size:14px;color:#cfe2f7;line-height:1.8;">
+        축하합니다. 당신의 여수 시네마 카드가 완성되었습니다.<br>
+        카드를 확인하면 <b style="color:var(--gold);">음식 10,000원 할인권</b>이 함께 지급됩니다.
+      </div>
+    </div>
+    <button class="cta" id="next5" onclick="finish()">시네마 카드 확인하기 &nbsp;›</button>
+  </div>
+
+  <!-- ===== 엔딩 ===== -->
+  <div id="ending">
+    <div class="e-badge">🎬 YOUR CINEMA CARD</div>
+    <h2>여수 밤바다 <span class="em">시네마 카드</span><br>완성되었습니다</h2>
+    <p class="e-lead">당신의 여수 밤바다 시네마 카드가 완성되었습니다.<br>여수의 밤은 당신의 기억 속에서 다시 상영됩니다.</p>
+
+    <div class="cinecard">
+      <img class="cc-photo" id="cc-photo" alt="메인 장면">
+      <div class="cc-row">
+        <div class="cc-ic">🎬</div>
+        <div><div class="cc-k">영화 제목</div><div class="cc-v" id="cc-title">—</div></div>
+      </div>
+      <div class="cc-row">
+        <div class="cc-ic">🎞️</div>
+        <div><div class="cc-k">오늘의 분위기</div><div class="cc-v" id="cc-mood">—</div></div>
+      </div>
+      <div class="cc-row">
+        <div class="cc-ic">📍</div>
+        <div><div class="cc-k">메인 장면</div><div class="cc-v">종포해양공원, 여수 밤바다</div></div>
+      </div>
+      <div class="cc-row">
+        <div class="cc-ic">💬</div>
+        <div><div class="cc-k">오늘의 한 줄</div><div class="cc-v" id="cc-line">—</div></div>
+      </div>
+
+      <div class="coupon">
+        <div class="c-ic">🍽️</div>
+        <div>
+          <div class="c-amt">음식 10,000<small>원</small> <small>할인권</small></div>
+          <div class="c-sub">할인권 지급 완료 · 제휴 매장에서 사용 가능</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="replay" onclick="location.reload()">↻ 다시 촬영하기</button>
+  </div>
+
+</div>
+
+<script>
+// ===== 상태 =====
+let score = 0;
+const data = { title:'', mood:'', photo:'', line:'' };
+let current = 0;
+
+function addScore(pts, ref){
+  score += pts;
+  const x = document.getElementById('xp');
+  x.textContent = score + ' XP';
+  x.style.transform = 'scale(1.2)';
+  setTimeout(()=>x.style.transform='scale(1)',180);
+  if(ref) particles(ref, ['+'+pts]);
+}
+
+function particles(ref, arr){
+  const r = ref.getBoundingClientRect();
+  arr.forEach((em,i)=>setTimeout(()=>{
+    const p=document.createElement('div');p.className='particle';p.textContent=em;
+    p.style.left=(r.left+r.width/2+(Math.random()-.5)*40)+'px';
+    p.style.top=(r.top+r.height/2)+'px';
+    if(em.startsWith('+')){p.style.color='#f4c95d';p.style.fontWeight='900';p.style.fontSize='15px';}
+    document.body.appendChild(p);setTimeout(()=>p.remove(),1500);
+  },i*90));
+}
+
+// ===== 하늘색 전환: 노을(1) → 깊은 밤(5) =====
+// sk:[상단,중간,하단,수평선글로우,수평선] / se:바다상단 / m:[달핵,달중,달외] / h:[후광0,후광1] / stars:별 불투명도
+const SKY=[
+  {sk:['#241634','#5a2547','#b34357','#ff9d5c','#ef7a46'], se:'#6e3340', m:['#fff0cf','#ffc680','#ff9e50'], h:['#ffcf95','#ff8f54'], stars:0.12, lite:1.25}, // 노을
+  {sk:['#1a1636','#402657','#863a63','#f08a5a','#c85f48'], se:'#5a3350', m:['#ffe9cf','#ffbf90','#d98a55'], h:['#ffbf8f','#e07a5a'], stars:0.32, lite:1.4 }, // 해질녘
+  {sk:['#101434','#25264f','#4a3a6e','#b06a78','#7a4a60'], se:'#34335c', m:['#ffeede','#e8c0c0','#b58aa0'], h:['#d6b0c0','#9a6a90'], stars:0.58, lite:1.55}, // 땅거미
+  {sk:['#081230','#102045','#20385c','#4f6f86','#34516a'], se:'#1c3a52', m:['#fdfaf2','#d8e8ff','#a8c8ee'], h:['#aacde6','#6a9ad0'], stars:0.82, lite:1.7 }, // 초저녁
+  {sk:['#01030b','#06122c','#0c2a4c','#1b5570','#15435d'], se:'#123c54', m:['#fffdf2','#eaf4ff','#cfe6ff'], h:['#bfe6ff','#7fc4ff'], stars:1.0,  lite:1.9 }  // 깊은 밤
+];
+function applySky(n){
+  const p=SKY[Math.min(Math.max(n,1),5)-1];
+  const set=(id,c)=>{const e=document.getElementById(id);if(e)e.style.stopColor=c;};
+  ['sk0','sk1','sk2','sk3','sk4'].forEach((id,i)=>set(id,p.sk[i]));
+  set('se0',p.se);
+  set('m0',p.m[0]);set('m1',p.m[1]);set('m2',p.m[2]);
+  set('h0',p.h[0]);set('h1',p.h[1]);
+  const st=document.getElementById('svgstars');if(st)st.style.opacity=p.stars;
+  // 다리·도시 불빛 밝기(씬이 깊어질수록 더 환하게)
+  const glow=' drop-shadow(0 0 1.6px rgba(255,216,140,.95))';
+  ['bridgelights','citywin'].forEach(id=>{const g=document.getElementById(id);if(g)g.style.filter='brightness('+p.lite+')'+glow;});
+}
+
+function start(){
+  document.getElementById('intro').style.display='none';
+  go(1);
+}
+
+// 씬 이동
+function go(n){
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById('s'+n);
+  if(el){el.classList.add('active');}
+  current=n;
+  applySky(n);  // 하늘색 전환
+  // 진행 표시
+  document.querySelectorAll('#mini-progress .dot').forEach((d,i)=>d.classList.toggle('on', i<n));
+  // 인트로 라우트(돌아왔을 때용)
+  for(let i=1;i<=5;i++){
+    const st=document.querySelector('.r-stop[data-stop="'+i+'"]');
+    if(st) st.classList.toggle('done', i<n);
+  }
+  document.getElementById('route-count').textContent=(n-1)+' / 5';
+  document.getElementById('stage').scrollIntoView({behavior:'smooth',block:'start'});
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── Scene1: 제목
+function onTitle(){
+  const v=document.getElementById('in-title').value.trim();
+  document.getElementById('title-cnt').textContent=v.length;
+  data.title=v;
+  const btn=document.getElementById('next1');
+  const ok=v.length>=2;
+  if(ok && btn.disabled){ btn.disabled=false; addScore(20, btn); }
+  btn.disabled=!ok;
+}
+
+// ── Scene2: 분위기
+function pickMood(el,val){
+  document.querySelectorAll('#mood-opts .opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  data.mood=val;
+  const btn=document.getElementById('next2');
+  if(btn.disabled){ addScore(20, el); particles(el,['🎞️','✨']); }
+  btn.disabled=false;
+}
+
+// ── Scene3: 사진
+function onPhoto(e){
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    data.photo=ev.target.result;
+    const lbl=document.getElementById('up-label');
+    let img=lbl.querySelector('img');
+    if(!img){img=document.createElement('img');lbl.appendChild(img);}
+    img.src=data.photo;
+    document.getElementById('up-text').textContent='';
+    const btn=document.getElementById('next3');
+    if(btn.disabled){ addScore(30, lbl); particles(lbl,['📷','⭐','✨']); }
+    btn.disabled=false;
+  };
+  reader.readAsDataURL(f);
+}
+
+// ── Scene4: 한 줄
+function onLine(){
+  const v=document.getElementById('in-line').value.trim();
+  document.getElementById('line-cnt').textContent=document.getElementById('in-line').value.length;
+  data.line=v;
+  const btn=document.getElementById('next4');
+  const ok=v.length>=4;
+  if(ok && btn.disabled){ btn.disabled=false; addScore(30, btn); }
+  btn.disabled=!ok;
+}
+
+// ── 엔딩
+function finish(){
+  addScore(50);
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('#mini-progress .dot').forEach(d=>d.classList.add('on'));
+  // 카드 채우기
+  document.getElementById('cc-title').textContent = data.title || '여수, 이름 없는 밤';
+  document.getElementById('cc-mood').textContent  = data.mood  || '오래 남는 밤';
+  document.getElementById('cc-line').textContent  = data.line  || '여수의 밤이 오래 남았다.';
+  const ph=document.getElementById('cc-photo');
+  if(data.photo){ ph.src=data.photo; ph.style.display='block'; }
+  else { ph.style.display='none'; }
+
+  document.getElementById('ending').classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // 축포
+  for(let i=0;i<22;i++) setTimeout(()=>{
+    const p=document.createElement('div');p.className='particle';
+    p.style.left=(Math.random()*Math.min(window.innerWidth,430))+'px';
+    p.style.top=(window.innerHeight*0.6)+'px';
+    p.textContent=['🎬','⭐','✨','🎉','🌊','🗼','🏮','🎞️'][Math.floor(Math.random()*8)];
+    p.style.animationDuration=(1+Math.random())+'s';
+    document.body.appendChild(p);setTimeout(()=>p.remove(),2000);
+  },i*90);
+}
+
+// ===== 여수 밤바다 일러스트 채우기 =====
+(function(){
+  const NS='http://www.w3.org/2000/svg';
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+
+  // 별
+  const stars=document.getElementById('svgstars');
+  for(let i=0;i<70;i++){
+    const c=mk('circle',{cx:rnd(0,430).toFixed(1),cy:rnd(0,440).toFixed(1),r:rnd(0.4,1.4).toFixed(1),
+      fill:'#dbeeff'});
+    c.setAttribute('class','twk');
+    c.style.animationDelay=rnd(0,3.5)+'s';
+    stars.appendChild(c);
+  }
+
+  // 도시 스카이라인 + 창문 불빛
+  const city=document.getElementById('city');
+  const citywin=document.getElementById('citywin');
+  let x=0;
+  while(x<430){
+    const w=rnd(14,30), h=rnd(20,62), bx=x, by=455-h;
+    city.appendChild(mk('rect',{x:bx.toFixed(1),y:by.toFixed(1),width:w.toFixed(1),height:h.toFixed(1),
+      fill:'#061321',opacity:0.92}));
+    // 창문
+    for(let wy=by+5; wy<451; wy+=6){
+      for(let wx=bx+3; wx<bx+w-3; wx+=6){
+        if(Math.random()<0.45){
+          const win=mk('rect',{x:wx.toFixed(1),y:wy.toFixed(1),width:2.2,height:2.6,
+            fill:Math.random()<0.25?'#9fd8ff':'#ffce7a'});
+          if(Math.random()<0.35){win.setAttribute('class','winflick');win.style.animationDelay=rnd(0,4)+'s';}
+          citywin.appendChild(win);
+        }
+      }
+    }
+    x+=w+rnd(2,8);
+  }
+
+  // 다리 케이블 불빛
+  const bl=document.getElementById('bridgelights');
+  const cables=[[150,431],[190,431],[230,431],[270,431],[340,431],[368,431]];
+  cables.forEach(([ex,ey])=>{
+    const sx=ex<300?299:301, sy=301;
+    for(let t=0.12;t<1;t+=0.16){
+      const cx=sx+(ex-sx)*t, cy=sy+(ey-sy)*t;
+      const d=mk('circle',{cx:cx.toFixed(1),cy:cy.toFixed(1),r:0.9,fill:'#ffd98a'});
+      d.setAttribute('class','twk');d.style.animationDelay=rnd(0,3.5)+'s';
+      bl.appendChild(d);
+    }
+  });
+  // 상판 불빛
+  for(let dx=124;dx<428;dx+=11){
+    const d=mk('circle',{cx:dx,cy:429,r:1,fill:'#ffe1a0'});
+    d.setAttribute('class','twk');d.style.animationDelay=rnd(0,3.5)+'s';
+    bl.appendChild(d);
+  }
+
+  // 달빛 반사 기둥 (달 x≈338 아래로)
+  const mr=document.getElementById('moonref');
+  for(let y=458;y<700;y+=9){
+    const prog=(y-458)/242;
+    const w=10+prog*60;
+    const e=mk('ellipse',{cx:338-prog*6,cy:y,rx:w.toFixed(1),ry:2.4,
+      fill:'#dcefff',opacity:(0.34*(1-prog)).toFixed(2)});
+    e.setAttribute('class','shimmer-band');
+    e.style.animationDelay=rnd(0,5)+'s';
+    mr.appendChild(e);
+  }
+
+  // 잔물결 반짝임
+  const sh=document.getElementById('shimmer');
+  for(let i=0;i<46;i++){
+    const y=rnd(462,720), prog=(y-462)/258;
+    const w=rnd(8,26)*(0.6+prog);
+    const e=mk('ellipse',{cx:rnd(0,430).toFixed(1),cy:y.toFixed(1),rx:w.toFixed(1),ry:rnd(0.6,1.4).toFixed(1),
+      fill:Math.random()<0.3?'#7fd8ff':'#bfe6ff',opacity:rnd(0.06,0.22).toFixed(2)});
+    e.setAttribute('class','shimmer-band');
+    e.style.animationDelay=rnd(0,5)+'s';
+    sh.appendChild(e);
+  }
+
+  // 떠다니는 보케 광원
+  const bk=document.getElementById('bokeh');
+  for(let i=0;i<14;i++){
+    const d=document.createElement('div');d.className='boke';
+    const s=rnd(6,20);
+    d.style.width=d.style.height=s+'px';
+    d.style.left=rnd(0,100)+'%';
+    d.style.bottom=rnd(0,45)+'%';
+    d.style.animationDuration=rnd(9,18)+'s';
+    d.style.animationDelay=rnd(0,10)+'s';
+    if(Math.random()<0.3) d.style.background='radial-gradient(circle, rgba(150,220,255,.9), rgba(120,200,255,.15) 60%, transparent 70%)';
+    bk.appendChild(d);
+  }
+
+  // 시작은 노을 하늘로
+  applySky(1);
+})();
+</script>
+</body>
+</html>
